@@ -1,7 +1,12 @@
 import os
+import matplotlib
+matplotlib.use("Agg")
+
+import os
 import matplotlib.pyplot as plt
 
 from src.config import FIGURES_DIR
+
 
 
 def plot_embedding(X_low, y, title, filename):

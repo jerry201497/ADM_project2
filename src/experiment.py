@@ -1,6 +1,6 @@
 import os
 import pandas as pd
-
+import time
 from src.config import RESULTS_DIR
 from src.models import run_pca, run_kernel_pca, run_tsne, run_umap
 from src.metrics import evaluate_embedding
@@ -13,32 +13,60 @@ def run_main_experiment(X, y):
     experiments = []
 
     print("Running PCA...")
+    start = time.time()
     X_pca, _ = run_pca(X)
+    runtime = time.time() - start
     plot_embedding(X_pca, y, "PCA on MNIST", "pca_embedding.png")
-    experiments.append(evaluate_embedding("PCA", X, X_pca, y))
+    result = evaluate_embedding("PCA", X, X_pca, y)
+    result["runtime_sec"] = runtime
+    experiments.append(result)
 
     print("Running Kernel PCA...")
-    X_kpca, _ = run_kernel_pca(X, gamma=0.01)
-    plot_embedding(X_kpca, y, "Kernel PCA RBF on MNIST", "kernel_pca_embedding.png")
-    experiments.append(evaluate_embedding("Kernel PCA", X, X_kpca, y))
-
+    start = time.time()
+    X_kpca, _ = run_kernel_pca(X, gamma=0.001)
+    runtime = time.time() - start
+    plot_embedding(
+        X_kpca,
+        y,
+        "Kernel PCA RBF on MNIST",
+        "kernel_pca_embedding.png"
+    )
+    result = evaluate_embedding("Kernel PCA", X, X_kpca, y)
+    result["runtime_sec"] = runtime
+    experiments.append(result)
+    
     print("Running t-SNE...")
+    start = time.time()
     X_tsne, _ = run_tsne(X, perplexity=30)
+    runtime = time.time() - start
     plot_embedding(X_tsne, y, "t-SNE on MNIST", "tsne_embedding.png")
-    experiments.append(evaluate_embedding("t-SNE", X, X_tsne, y))
+    result = evaluate_embedding("t-SNE", X, X_tsne, y)
+    result["runtime_sec"] = runtime
+    experiments.append(result)
 
     print("Running UMAP...")
+    start = time.time()
     X_umap, _ = run_umap(X, n_neighbors=15)
+    runtime = time.time() - start
     plot_embedding(X_umap, y, "UMAP on MNIST", "umap_embedding.png")
-    experiments.append(evaluate_embedding("UMAP", X, X_umap, y))
-
+    result = evaluate_embedding("UMAP", X, X_umap, y)
+    result["runtime_sec"] = runtime
+    experiments.append(result)
+    
     results_df = pd.DataFrame(experiments)
     results_df.to_csv(f"{RESULTS_DIR}/main_results.csv", index=False)
 
-    for metric in ["trustworthiness", "continuity", "silhouette", "knn_accuracy"]:
+    for metric in [
+    "trustworthiness",
+    "continuity",
+    "silhouette",
+    "knn_accuracy",
+    "runtime_sec"
+    ]:
         plot_metric_bar(results_df, metric, f"{metric}_comparison.png")
 
     return results_df
+    
 
 
 def run_hyperparameter_experiment(X, y):
